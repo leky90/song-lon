@@ -22,9 +22,11 @@ Chọn **Lái bằng hai tay**, nhấn **Bật camera**, rồi giơ hai bàn tay
 | Nâng hoặc hạ cả hai tay | Tăng tốc hoặc ghìm ván | Lộn vòng |
 | Nắm cả hai tay | Nhảy | Giữ để nắm ván |
 
+Lần đầu, game dẫn bạn qua từng động tác với hai bàn tay mờ làm mẫu. Hai bàn tay của bạn cũng hiện ngay trên cảnh game. Ô camera tách bạn khỏi căn phòng và đặt bạn lên mặt biển, với nền là cảnh sau lưng người lướt. Phím `B` đổi lại nền thật.
+
 Hình camera được nhận diện ngay trong trình duyệt của bạn. Game không lưu và không gửi hình hay số liệu nào đi đâu. Lần đầu bật, trình duyệt tải khoảng 22 MB bộ nhận diện từ chính trang này.
 
-Bộ nhận diện là [MediaPipe](https://github.com/google-ai-edge/mediapipe) của Google, giấy phép Apache 2.0. Giấy phép và ghi chú bản quyền nằm cùng thư mục `hands-…`.
+Bộ nhận diện tay và phần tách nền là [MediaPipe](https://github.com/google-ai-edge/mediapipe) của Google, giấy phép Apache 2.0. Giấy phép và ghi chú bản quyền nằm cùng thư mục `hands-…`.
 
 Ý tưởng lấy từ [bản demo lướt sóng của Leo](https://x.com/Leo_Elory/status/2135137966590984366). Ngoài MediaPipe, toàn bộ code của game này được viết mới.
 

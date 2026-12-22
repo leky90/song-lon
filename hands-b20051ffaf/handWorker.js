@@ -1,15 +1,28 @@
-// Hand tracking inside the browser: MediaPipe in a thread of its own, so it never delays a frame
-// of the game. Import maps do not reach workers, so this file must not import anything with "@/".
+// Camera pictures inside the browser: MediaPipe in a thread of its own, so it never delays a frame
+// of the game. One thread finds the hands, a second one the outline of the person. Import maps do not reach workers, so this file must not import anything with "@/".
 
                       
                                                                                                                      
  
 
                      
-                                                                                                                                         
+                
+                 
+                                
  
 
-                                                                                          
+                     
+                                                                                                      
+ 
+
+                                                                                                                                
+                     
+                                      
+                                     
+ 
+
+                                                                                         
+                                              
 
 /** True for absolute addresses that belong to the page's own origin. */
 export const ownAddress = (address        , origin        )          => {
@@ -39,23 +52,35 @@ const closeNetwork = (scope                         , origin        , base      
 
 const run = (scope                      )       => {
   closeNetwork(scope                                      , scope.location.origin, scope.location.href);
-  let landmarker                    = null;
+  let answer                                                                                       = () => ({ message: { error: 'not ready' } });
   let lastTime = 0;
 
-  const prepare = async (base        , wasm        , model            )                => {
-    const { HandLandmarker } = (await import(`${base}vision_bundle.mjs`))             ;
-    landmarker = await HandLandmarker.createFromOptions(
-      { wasmLoaderPath: `${base}vision_wasm_module_internal.js`, wasmBinaryPath: wasm },
-      {
-        // The CPU is fast enough and leaves the whole GPU to the ocean.
-        baseOptions: { modelAssetBuffer: model, delegate: 'CPU' },
-        runningMode: 'VIDEO',
+  const prepare = async ({ task, base, wasm, model }       )                => {
+    const { HandLandmarker, ImageSegmenter } = (await import(`${base}vision_bundle.mjs`))             ;
+    const files = { wasmLoaderPath: `${base}vision_wasm_module_internal.js`, wasmBinaryPath: wasm };
+    // The CPU is fast enough and leaves the whole GPU to the ocean.
+    const common = { baseOptions: { modelAssetBuffer: model, delegate: 'CPU' }, runningMode: 'VIDEO' };
+    if (task === 'hands') {
+      const landmarker = await HandLandmarker.createFromOptions(files, {
+        ...common,
         numHands: 2,
         minHandDetectionConfidence: 0.5,
         minHandPresenceConfidence: 0.5,
         minTrackingConfidence: 0.5,
-      },
-    );
+      });
+      answer = (frame, time) => ({ message: { landmarks: landmarker.detectForVideo(frame, time).landmarks } });
+      return;
+    }
+    const segmenter = await ImageSegmenter.createFromOptions(files, { ...common, outputCategoryMask: false, outputConfidenceMasks: true });
+    answer = (frame, time) => {
+      const result = segmenter.segmentForVideo(frame, time);
+      const image = result.confidenceMasks?.at(-1);
+      if (!image) return { message: { error: 'no mask' } };
+      const { width, height } = image;
+      const mask = image.getAsUint8Array().slice();
+      result.close();
+      return { message: { mask, width, height }, transfer: [mask.buffer] };
+    };
   };
 
   scope.onmessage = ({ data }                       )       => {
@@ -63,8 +88,8 @@ const run = (scope                      )       => {
       try {
         // MediaPipe insists on rising timestamps, even when the clock is too coarse to show it.
         lastTime = Math.max(performance.now(), lastTime + 1);
-        const result = landmarker?.detectForVideo(data.frame, lastTime);
-        scope.postMessage({ landmarks: result?.landmarks ?? [] });
+        const { message, transfer } = answer(data.frame, lastTime);
+        scope.postMessage(message, transfer);
       } catch (error) {
         scope.postMessage({ error: String(error) });
       } finally {
@@ -72,7 +97,7 @@ const run = (scope                      )       => {
       }
       return;
     }
-    prepare(data.base, data.wasm, data.model).then(
+    prepare(data).then(
       () => scope.postMessage({ ready: true }),
       (error         ) => scope.postMessage({ error: String(error) }),
     );
@@ -82,7 +107,7 @@ const run = (scope                      )       => {
                                 
                      
                                                              
-                                      
+                                                                 
  
 
 // The same file is imported by the tests, where there is no worker to run.
